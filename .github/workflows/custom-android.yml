@@ -1,0 +1,133 @@
+name: custom-android
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*-custom.*'
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+  GO_VERSION: '1.27.3'
+  NDK_VERSION: r28c
+  CA_BUNDLE: cacert-2026-09-25.pem
+  CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
+
+jobs:
+  build:
+    name: Android arm64 (custom)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Fetch CA certificates
+        shell: bash
+        run: |
+          bundle=concord/assets/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
+          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
+
+      - name: Apply the version build number
+        shell: bash
+        run: |
+          name="$(sed -n 's/^version: \([^+]*\)+.*/\1/p' pubspec.yaml)"
+          committed="$(sed -n 's/^version: .*+\([0-9]*\)$/\1/p' pubspec.yaml)"
+          build="$(date -u +%Y%m%d%H)"
+          if ((build <= ${committed:-0})); then
+            build=$((committed + 1))
+          fi
+          sed -i "s/^version: .*/version: $name+$build/" pubspec.yaml
+          echo "Building $name+$build"
+
+      # The keystore is committed AES-encrypted; the password is the
+      # CUSTOM_SIGNING_PASSWORD secret, so every custom build shares one
+      # signature and installs over the previous one.
+      - name: Setup Android Signing
+        env:
+          SIGNING_PASSWORD: ${{ secrets.CUSTOM_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::CUSTOM_SIGNING_PASSWORD secret is missing; refusing to build with a throwaway debug signature"
+            exit 1
+          fi
+          base64 --decode android/custom-keystore.enc.b64 > "$RUNNER_TEMP/keystore.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -in "$RUNNER_TEMP/keystore.enc" -out android/app/keystore.jks \
+            -pass pass:"$SIGNING_PASSWORD"
+          chmod 600 android/app/keystore.jks
+          {
+            printf 'keyAlias=%s\n' "flclash-custom"
+            printf 'storePassword=%s\n' "$SIGNING_PASSWORD"
+            printf 'keyPassword=%s\n' "$SIGNING_PASSWORD"
+          } >> android/local.properties
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
+
+      - name: Setup NDK
+        uses: nttld/setup-ndk@v1
+        id: build-ndk
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+          add-to-path: true
+          link-to-sdk: true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Get Flutter Dependency
+        run: |
+          flutter --version
+          flutter pub get
+
+      - name: Package Android arm64
+        env:
+          ANDROID_NDK_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
+        run: dart tool/package.dart android --arch arm64 -v
+
+      - name: List artifacts
+        run: ls -la dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-Custom-android-arm64
+          path: ./dist
+          overwrite: true
+
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --title "FlClash Custom $TAG" \
+              --notes "Custom Android build (arm64) of FlClash. See the README for what differs from upstream."
+          fi
