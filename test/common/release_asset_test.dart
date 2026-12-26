@@ -90,6 +90,19 @@ void main() {
       );
     });
 
+    test('names a custom nightly with two hyphen groups', () {
+      final date = DateTime.utc(2026, 12, 26);
+      const commit = '980e633213aaf0a8e336a74bf7aba172853b0190';
+      final nightly = nightlyReleaseVersion('0.9.7-custom.1', date, commit);
+
+      expect(nightly, '0.9.7-custom.1-nightly.20261226.980e633');
+      expect(
+        name(ReleaseOs.android, ReleaseArch.arm64, 'apk', version: nightly),
+        'FlClash-Custom-0.9.7-custom.1-nightly.20261226.980e633'
+        '-android-arm64.apk',
+      );
+    });
+
     test('refuses a version GitHub would rewrite', () {
       expect(
         () => name(ReleaseOs.macos, ReleaseArch.arm64, 'dmg', version: '1+2'),
