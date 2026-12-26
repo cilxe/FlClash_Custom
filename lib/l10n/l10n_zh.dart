@@ -995,6 +995,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get delayTestTimeout => '延迟测试超时';
 
   @override
+  String get autoDelayTestOnStart => '启用连接后自动测速';
+
+  @override
   String get sync => '同步';
 
   @override

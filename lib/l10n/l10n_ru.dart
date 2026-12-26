@@ -1027,6 +1027,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get delayTestTimeout => 'Тайм-аут теста задержки';
 
   @override
+  String get autoDelayTestOnStart =>
+      'Автоматический тест задержки при подключении';
+
+  @override
   String get sync => 'Синхронизация';
 
   @override

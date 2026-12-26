@@ -315,6 +315,7 @@
   "paste": "Coller",
   "testUrl": "URL de test",
   "delayTestTimeout": "Délai d’expiration du test de latence",
+  "autoDelayTestOnStart": "Test de délai automatique à la connexion",
   "sync": "Synchroniser",
   "exclude": "Masquer des tâches récentes",
   "compact": "Compact",

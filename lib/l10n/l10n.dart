@@ -2001,6 +2001,12 @@ abstract class AppLocalizations {
   /// **'Delay test timeout'**
   String get delayTestTimeout;
 
+  /// No description provided for @autoDelayTestOnStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto delay test on connect'**
+  String get autoDelayTestOnStart;
+
   /// No description provided for @sync.
   ///
   /// In en, this message translates to:

@@ -7,6 +7,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -14,6 +15,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/core_mocks.dart';
+import '../helpers/test_profiles.dart';
 
 const runningVersion = '0.8.96';
 
@@ -236,6 +238,93 @@ void main() {
 
       expect(container.read(totalTrafficProvider), before);
       expect(feed.hasListener, isTrue);
+    });
+  });
+
+  group('auto delay test on connect', () {
+    test('setting defaults to on, including for stored settings', () {
+      expect(const AppSettingProps().autoDelayTestOnStart, isTrue);
+      expect(AppSettingProps.fromJson(const {}).autoDelayTestOnStart, isTrue);
+    });
+
+    test('only starting with the setting on triggers', () {
+      expect(shouldAutoDelayTest(starting: true, enabled: true), isTrue);
+      expect(shouldAutoDelayTest(starting: true, enabled: false), isFalse);
+      expect(shouldAutoDelayTest(starting: false, enabled: true), isFalse);
+    });
+
+    ProviderContainer buildAutoContainer() {
+      final container = ProviderContainer(
+        overrides: [
+          coreHandlerProvider.overrideWithValue(mocks.controller),
+          profilesProvider.overrideWith(() => TestProfiles()),
+          currentProfileIdProvider.overrideWithBuild((_, _) => null),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    Future<void> connect(ProviderContainer container) async {
+      container.read(commonActionProvider.notifier);
+      container.read(groupsProvider.notifier).value = const [
+        Group(
+          type: GroupType.Selector,
+          name: 'Proxy',
+          hidden: false,
+          all: [Proxy(name: 'HK-01', type: 'ss')],
+        ),
+      ];
+      container.read(runTimeProvider.notifier).value = 1;
+      container
+          .read(commonActionProvider.notifier)
+          .scheduleAutoDelayTestOnConnect();
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
+    }
+
+    test('connecting tests all groups when enabled', () async {
+      when(
+        () => mocks.api.testDelay(
+          any(),
+          url: any(named: 'url'),
+          timeout: any(named: 'timeout'),
+          abort: any(named: 'abort'),
+        ),
+      ).thenAnswer(
+        (_) async => const DelayResult(name: 'HK-01', url: '', value: 42),
+      );
+      final container = buildAutoContainer();
+
+      await connect(container);
+
+      verify(
+        () => mocks.api.testDelay(
+          'HK-01',
+          url: any(named: 'url'),
+          timeout: any(named: 'timeout'),
+          abort: any(named: 'abort'),
+        ),
+      ).called(1);
+    });
+
+    test('connecting does not test when the setting is off', () async {
+      final container = buildAutoContainer();
+      container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(autoDelayTestOnStart: false));
+
+      await connect(container);
+
+      verifyNever(
+        () => mocks.api.testDelay(
+          any(),
+          url: any(named: 'url'),
+          timeout: any(named: 'timeout'),
+          abort: any(named: 'abort'),
+        ),
+      );
     });
   });
 }

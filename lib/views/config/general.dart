@@ -352,6 +352,11 @@ class GeneralView extends ConsumerWidget {
     return [
       const DelayTestTimeoutItem(),
       _appSettingToggle(
+        title: (l) => l.autoDelayTestOnStart,
+        select: (state) => state.autoDelayTestOnStart,
+        update: (state, value) => state.copyWith(autoDelayTestOnStart: value),
+      ),
+      _appSettingToggle(
         title: (l) => l.trafficUsage,
         select: (state) => state.trafficStatistics,
         update: (state, value) => state.copyWith(trafficStatistics: value),

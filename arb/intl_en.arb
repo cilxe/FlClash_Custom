@@ -364,6 +364,7 @@
   "paste": "Paste",
   "testUrl": "Test URL",
   "delayTestTimeout": "Delay test timeout",
+  "autoDelayTestOnStart": "Auto delay test on connect",
   "sync": "Sync",
   "exclude": "Hide from recent tasks",
   "compact": "Compact",

@@ -1027,6 +1027,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get delayTestTimeout => 'Delay test timeout';
 
   @override
+  String get autoDelayTestOnStart => 'Auto delay test on connect';
+
+  @override
   String get sync => 'Sync';
 
   @override

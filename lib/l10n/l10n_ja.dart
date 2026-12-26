@@ -998,6 +998,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get delayTestTimeout => '遅延テストのタイムアウト';
 
   @override
+  String get autoDelayTestOnStart => '接続時に自動で遅延テスト';
+
+  @override
   String get sync => '同期';
 
   @override

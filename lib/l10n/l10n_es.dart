@@ -1038,6 +1038,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get delayTestTimeout => 'Tiempo de espera de la prueba de latencia';
 
   @override
+  String get autoDelayTestOnStart =>
+      'Prueba de latencia automática al conectar';
+
+  @override
   String get sync => 'Sincronizar';
 
   @override

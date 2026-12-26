@@ -1,10 +1,14 @@
 part of '../action.dart';
 
+bool shouldAutoDelayTest({required bool starting, required bool enabled}) =>
+    starting && enabled;
+
 @Riverpod(keepAlive: true)
 class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   StreamSubscription<TrafficSample>? _trafficSubscription;
   var _trafficFeed = TrafficFeed.off;
+  var _autoDelayTestGeneration = 0;
 
   @override
   void build() {
@@ -23,11 +27,15 @@ class CommonAction extends _$CommonAction {
       if (running && (!view.known || view.animation == true)) return;
       ref.read(androidServiceViewProvider.notifier).animate(running);
     }
+    if (!running) {
+      _autoDelayTestGeneration++;
+    }
     if (running && ref.read(coreStatusProvider) == CoreStatus.disconnected) {
       ref.read(setupActionProvider.notifier).resumeOnRestart();
       unawaited(
         globalState.safeRun(ref.read(coreActionProvider.notifier).restartCore),
       );
+      scheduleAutoDelayTestOnConnect();
       return;
     }
     unawaited(
@@ -40,6 +48,36 @@ class CommonAction extends _$CommonAction {
             ),
       ),
     );
+    if (running) {
+      scheduleAutoDelayTestOnConnect();
+    }
+  }
+
+  void scheduleAutoDelayTestOnConnect() {
+    if (!shouldAutoDelayTest(
+      starting: true,
+      enabled: ref.read(appSettingProvider).autoDelayTestOnStart,
+    )) {
+      return;
+    }
+    final generation = ++_autoDelayTestGeneration;
+    unawaited(globalState.safeRun(() => _autoDelayTest(generation)));
+  }
+
+  Future<void> _autoDelayTest(int generation) async {
+    for (var attempt = 0; attempt < 60; attempt++) {
+      if (generation != _autoDelayTestGeneration) {
+        return;
+      }
+      final groups = ref.read(currentGroupsStateProvider).value;
+      if (ref.read(isStartProvider) &&
+          ref.read(runTimeProvider) != null &&
+          groups.isNotEmpty) {
+        await ref.read(proxiesActionProvider.notifier).delayTestGroups(groups);
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
   }
 
   void updateSpeedStatistics() {
