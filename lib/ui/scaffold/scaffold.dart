@@ -57,6 +57,10 @@ class Scaffold extends StatefulWidget {
   final List<IconButtonData> iconActions;
   final List<PopupMenuItem> menuItems;
 
+  /// Raises the bar's button limit past the width's own, for a page whose
+  /// actions all stay in the bar on a phone.
+  final int? maxBarButtons;
+
   /// Answers a form: last in the bar, and in a form sheet the filled default
   /// at its foot beside cancel, where SwiftUI sets one on macOS.
   final IconButtonData? confirmationAction;
@@ -103,6 +107,7 @@ class Scaffold extends StatefulWidget {
     this.primaryAction,
     this.iconActions = const [],
     this.menuItems = const [],
+    this.maxBarButtons,
     this.confirmationAction,
     this.keywords,
     this.keywordsCaption,
@@ -467,6 +472,7 @@ class ScaffoldState extends State<Scaffold>
       widgetCount:
           widget.statusActions.length + widgets.length + selection.slots,
       menuItems: widget.menuItems,
+      maxButtons: widget.maxBarButtons,
     );
     final shown = [?lead, ...fold.shown];
     final busySlot = _markBusy(

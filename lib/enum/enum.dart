@@ -439,6 +439,7 @@ enum FunctionTag {
   updateGroups,
   applyProfile,
   savePreferences,
+  saveDelayMap,
   changeProxy,
   autoLaunch,
   logs,

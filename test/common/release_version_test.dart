@@ -49,10 +49,13 @@ void main() {
       );
     });
 
-    test('publishes only a release and a numbered pre', () {
+    test('publishes only a release and a numbered pre or custom', () {
       expect(_v('v1.2.0').isPublished, isTrue);
       expect(_v('v1.2.0-pre.1').isPublished, isTrue);
       expect(_v('v1.2.0-pre.1+2').isPublished, isTrue);
+      expect(_v('v0.9.7-custom.1').isPublished, isTrue);
+      expect(_v('v0.9.7-custom.2'), greaterThan(_v('0.9.7-custom.1')));
+      expect(_v('v0.9.7-custom.1').compareTo(_v('0.9.7-custom.1')), 0);
       for (final tag in [
         'v1.2.0+1',
         'v1.2.0-rs.1',

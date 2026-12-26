@@ -107,9 +107,11 @@ class Bootstrap {
       await preferences.saveConfig(config);
     }
     final hostCredential = await preferences.getHostCredential();
+    final delayMap = await preferences.getDelayMap(config.currentProfileId);
     final appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,
+      delayMap: delayMap,
       viewSize: Size.zero,
       requests: ConnectionLog(maxRequestsLength),
       logs: FixedList(maxLogsLength),

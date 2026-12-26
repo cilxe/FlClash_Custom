@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/fixed.dart';
+import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -13,8 +16,11 @@ import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/core_mocks.dart';
+import '../helpers/preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late ProviderContainer container;
 
   setUp(() {
@@ -496,6 +502,145 @@ void main() {
       expect(container.read(delayDataSourceProvider), {
         url: {'B': 20},
       });
+    });
+
+    void selectProfile(int? profileId) {
+      final subscription = container.listen(
+        currentProfileIdProvider,
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+      container.read(currentProfileIdProvider.notifier).value = profileId;
+    }
+
+    test('measured delays are saved under the current profile only', () async {
+      const url = 'https://test.example';
+      await mockPreferences();
+      selectProfile(7);
+      final notifier = container.read(delayDataSourceProvider.notifier);
+
+      notifier.setDelay(const Delay(name: 'A', url: url, value: 10));
+      await notifier.saveNow();
+
+      expect(await preferences.getDelayMap(7), {
+        url: {'A': 10},
+      });
+      expect(await preferences.getDelayMap(8), isEmpty);
+
+      container.read(currentProfileIdProvider.notifier).value = 8;
+      await notifier.restoreForProfile(8);
+      expect(container.read(delayDataSourceProvider), isEmpty);
+      notifier.setDelay(const Delay(name: 'C', url: url, value: 30));
+      await notifier.saveNow();
+
+      expect(await preferences.getDelayMap(7), {
+        url: {'A': 10},
+      });
+      expect(await preferences.getDelayMap(8), {
+        url: {'C': 30},
+      });
+    });
+
+    test('restoring a profile swaps in its saved delays', () async {
+      const url = 'https://test.example';
+      await mockPreferences({
+        delayMapKey: json.encode({
+          '7': {
+            url: {'A': 10, 'B': null},
+          },
+          '8': {
+            url: {'C': 30},
+          },
+        }),
+      });
+      selectProfile(7);
+      final notifier = container.read(delayDataSourceProvider.notifier);
+      notifier.value = {
+        url: {'stale': 1},
+      };
+
+      await notifier.restoreForProfile(7);
+
+      expect(container.read(delayDataSourceProvider), {
+        url: {'A': 10, 'B': null},
+      });
+    });
+
+    test('a delay measured while restoring stays on top', () async {
+      const url = 'https://test.example';
+      await mockPreferences({
+        delayMapKey: json.encode({
+          '7': {
+            url: {'A': 10, 'B': null},
+          },
+        }),
+      });
+      selectProfile(7);
+      final notifier = container.read(delayDataSourceProvider.notifier);
+
+      final restoring = notifier.restoreForProfile(7);
+      notifier.setDelay(const Delay(name: 'A', url: url, value: 99));
+      await restoring;
+
+      expect(container.read(delayDataSourceProvider), {
+        url: {'A': 99, 'B': null},
+      });
+      await notifier.saveNow();
+      expect(await preferences.getDelayMap(7), {
+        url: {'A': 99, 'B': null},
+      });
+    });
+
+    test('a seeded delay map is the starting state', () async {
+      const url = 'https://test.example';
+      await mockPreferences({
+        delayMapKey: json.encode({
+          '7': {
+            url: {'A': 10},
+          },
+        }),
+      });
+      final seed = await preferences.getDelayMap(7);
+      final scoped = ProviderContainer(
+        overrides: [
+          currentProfileIdProvider.overrideWithBuild((_, _) => 7),
+          delayDataSourceProvider.overrideWithBuild((_, _) => seed),
+        ],
+      );
+      addTearDown(scoped.dispose);
+
+      expect(scoped.read(delayDataSourceProvider), {
+        url: {'A': 10},
+      });
+      final notifier = scoped.read(delayDataSourceProvider.notifier);
+      notifier.setDelay(const Delay(name: 'B', url: url, value: 20));
+      await notifier.saveNow();
+
+      expect(seed, {
+        url: {'A': 10},
+      });
+      expect(await preferences.getDelayMap(7), {
+        url: {'A': 10, 'B': 20},
+      });
+    });
+
+    test('unreadable saved delays read as empty', () async {
+      await mockPreferences({delayMapKey: 'not json'});
+      expect(await preferences.getDelayMap(7), isEmpty);
+
+      await mockPreferences({
+        delayMapKey: json.encode({
+          '7': {
+            'https://test.example': {'A': 'slow', 'B': 12.9, 'C': null},
+          },
+          '8': 'junk',
+        }),
+      });
+      expect(await preferences.getDelayMap(7), {
+        'https://test.example': {'B': 12, 'C': null},
+      });
+      expect(await preferences.getDelayMap(8), isEmpty);
+      expect(await preferences.getDelayMap(null), isEmpty);
     });
   });
 

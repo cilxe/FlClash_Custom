@@ -62,6 +62,9 @@ class SystemAction extends _$SystemAction {
   @protected
   Future<void> cleanupExitResources(bool needSave) async {
     final saveOperation = needSave ? _savePreferencesSafely() : null;
+    final delaySave = needSave
+        ? ref.read(delayDataSourceProvider.notifier).saveNow()
+        : null;
     final tray = trayPort;
     if (tray != null) {
       await tray.shutdown().onError<Object>((error, stackTrace) {
@@ -71,7 +74,7 @@ class SystemAction extends _$SystemAction {
         );
       });
     }
-    await Future.wait([?saveOperation, bootGuard.markClosed()]);
+    await Future.wait([?saveOperation, ?delaySave, bootGuard.markClosed()]);
   }
 
   @protected

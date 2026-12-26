@@ -8,14 +8,22 @@ A multi-platform proxy client based on the Concord core. Simple to use, open sou
 
 **English** · [简体中文](README_zh_CN.md)
 
-[![Release](https://img.shields.io/github/v/release/concord-net/FlClash?style=flat-square&label=release)](https://github.com/concord-net/FlClash/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/concord-net/FlClash/total?style=flat-square&logo=github)](https://github.com/concord-net/FlClash/releases)
+[![Release](https://img.shields.io/github/v/release/cilxe/FlClash_Custom?style=flat-square&label=release)](https://github.com/cilxe/FlClash_Custom/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/cilxe/FlClash_Custom/total?style=flat-square&logo=github)](https://github.com/cilxe/FlClash_Custom/releases)
 [![License](https://img.shields.io/github/license/concord-net/FlClash?style=flat-square)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-channel-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/FlClash)
 
 [Website](https://concord-net.github.io/FlClash) · [Download](#download) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
 </div>
+
+## FlClash Custom (unofficial fork)
+
+This is cilxe's personal fork of [FlClash](https://github.com/concord-net/FlClash), not an official release. It
+changes two things on Android: the delay-test button stays pinned in the proxies tab bar next to search and locate
+(pull-to-test still works), and delay results are kept per profile until the next test, so they survive restarting
+the app. The Android package name is `com.follow.clash.custom`, so it installs alongside the official app, and
+in-app update checks point at this repository's Releases.
 
 <p align="center">
   <picture>
@@ -41,27 +49,19 @@ A multi-platform proxy client based on the Concord core. Simple to use, open sou
 
 ## Download
 
-Get the latest build from [GitHub Releases](https://github.com/concord-net/FlClash/releases/latest), or open the
-[website](https://concord-net.github.io/FlClash#download), which picks the right file for your device.
+Get the latest build of this fork from
+[GitHub Releases](https://github.com/cilxe/FlClash_Custom/releases/latest).
 
 | Platform | Packages | Notes |
 | --- | --- | --- |
-| Android | APK for `arm64` (arm64-v8a), `armv7` (armeabi-v7a) and `amd64` (x86_64) | Most phones use `arm64`. Also on the F-Droid repository below. |
+| Android | APK for `arm64` (arm64-v8a), `armv7` (armeabi-v7a) and `amd64` (x86_64) | Most phones use `arm64`. |
 | Windows 10 and later | Installer (`.exe`) or portable `.zip`, for x64 and ARM64 | Pick ARM64 on Snapdragon and other ARM laptops. |
-| macOS 12 and later | DMG for Apple Silicon and Intel | Also on Homebrew. |
+| macOS 12 and later | DMG for Apple Silicon and Intel | |
 | Linux | `.deb`, `.rpm` and AppImage, for x64 and ARM64 | See the tray note below. |
 
 <p>
-  <a href="https://chen08209.github.io/FlClash-fdroid-repo/repo?fingerprint=789D6D32668712EF7672F9E58DEEB15FBD6DCEEC5AE7A4371EA72F2AAE8A12FD"><img alt="Get it on F-Droid" src="snapshots/get-it-on-fdroid.svg" height="56"></a>
-  <a href="https://github.com/concord-net/FlClash/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
+  <a href="https://github.com/cilxe/FlClash_Custom/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
 </p>
-
-**Homebrew**
-
-```bash
-brew tap chen08209/tap
-brew install --cask flclash
-```
 
 **macOS first launch**
 
@@ -92,15 +92,15 @@ clash://install-config?url=<URL-encoded subscription link>
 activity with one of these actions:
 
 ```text
-com.follow.clash.action.START
-com.follow.clash.action.STOP
-com.follow.clash.action.TOGGLE
+com.follow.clash.custom.action.START
+com.follow.clash.custom.action.STOP
+com.follow.clash.custom.action.TOGGLE
 ```
 
 From a computer, the same works over adb:
 
 ```bash
-adb shell am start -a com.follow.clash.action.TOGGLE
+adb shell am start -a com.follow.clash.custom.action.TOGGLE
 ```
 
 ## Build from source

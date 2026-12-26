@@ -187,6 +187,76 @@ class Preferences {
     await sharedPreferencesIns?.setString(bootRecordKey, json.encode(record));
   }
 
+  /// Delay results kept per profile, so they survive a restart and a profile
+  /// switch until the next test replaces them.
+  Future<DelayMap> getDelayMap(int? profileId) async {
+    if (profileId == null) {
+      return {};
+    }
+    final sharedPreferencesIns = await _store.value;
+    final stored = _decodeDelayMaps(
+      sharedPreferencesIns?.getString(delayMapKey),
+    );
+    return stored['$profileId'] ?? {};
+  }
+
+  Future<void> saveDelayMap(int profileId, DelayMap delayMap) async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      if (sharedPreferencesIns == null) return;
+      final stored = _decodeDelayMaps(
+        sharedPreferencesIns.getString(delayMapKey),
+      );
+      if (delayMap.isEmpty) {
+        stored.remove('$profileId');
+      } else {
+        stored['$profileId'] = delayMap;
+      }
+      await sharedPreferencesIns.setString(delayMapKey, json.encode(stored));
+    } catch (e) {
+      commonPrint.log(
+        'saveDelayMap error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Map<String, DelayMap> _decodeDelayMaps(String? raw) {
+    if (raw == null) {
+      return {};
+    }
+    try {
+      final decoded = json.decode(raw);
+      if (decoded is! Map) {
+        return {};
+      }
+      final result = <String, DelayMap>{};
+      for (final profile in decoded.entries) {
+        if (profile.value is! Map) continue;
+        final delayMap = <String, Map<String, int?>>{};
+        for (final url in (profile.value as Map).entries) {
+          if (url.value is! Map) continue;
+          final delays = <String, int?>{};
+          for (final delay in (url.value as Map).entries) {
+            final value = delay.value;
+            if (value == null || value is num) {
+              delays['${delay.key}'] = (value as num?)?.toInt();
+            }
+          }
+          delayMap['${url.key}'] = delays;
+        }
+        result['${profile.key}'] = delayMap;
+      }
+      return result;
+    } catch (e) {
+      commonPrint.log(
+        'delay map: invalid JSON: $e',
+        logLevel: LogLevel.warning,
+      );
+      return {};
+    }
+  }
+
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.clear();

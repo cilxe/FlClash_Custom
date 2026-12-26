@@ -8,14 +8,20 @@
 
 [English](README.md) · **简体中文**
 
-[![Release](https://img.shields.io/github/v/release/concord-net/FlClash?style=flat-square&label=release)](https://github.com/concord-net/FlClash/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/concord-net/FlClash/total?style=flat-square&logo=github)](https://github.com/concord-net/FlClash/releases)
+[![Release](https://img.shields.io/github/v/release/cilxe/FlClash_Custom?style=flat-square&label=release)](https://github.com/cilxe/FlClash_Custom/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/cilxe/FlClash_Custom/total?style=flat-square&logo=github)](https://github.com/cilxe/FlClash_Custom/releases)
 [![License](https://img.shields.io/github/license/concord-net/FlClash?style=flat-square)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-channel-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/FlClash)
 
 [官网](https://concord-net.github.io/FlClash/zh) · [下载](#下载) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
 
 </div>
+
+## FlClash Custom（非官方自制版）
+
+这是 cilxe 的个人 fork，基于官方 [FlClash](https://github.com/concord-net/FlClash)，不是官方发布。安卓端改了两处：
+代理页顶部搜索和定位按钮旁固定测速按钮（下拉测速保留）；测速结果按订阅持久化保存，退出重开不丢失，直到下次测速
+才更新。安卓包名为 `com.follow.clash.custom`，可与官方版共存；应用内更新检查指向本仓库的 Release。
 
 <p align="center">
   <picture>
@@ -37,27 +43,18 @@
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/concord-net/FlClash/releases/latest) 获取最新版本，或打开
-[官网](https://concord-net.github.io/FlClash/zh#download)，它会自动为你的设备选好安装包。
+从 [GitHub Releases](https://github.com/cilxe/FlClash_Custom/releases/latest) 获取本自制版的最新版本。
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
-| Android | `arm64`（arm64-v8a）、`armv7`（armeabi-v7a）、`amd64`（x86_64）三种 APK | 绝大多数手机选 `arm64`。也可以通过下方的 F-Droid 仓库安装。 |
+| Android | `arm64`（arm64-v8a）、`armv7`（armeabi-v7a）、`amd64`（x86_64）三种 APK | 绝大多数手机选 `arm64`。 |
 | Windows 10 及以上 | 安装版（`.exe`）或便携版（`.zip`），分 x64 与 ARM64 | 骁龙等 ARM 架构笔记本选 ARM64。 |
-| macOS 12 及以上 | Apple Silicon 与 Intel 两种 DMG | 也可以通过 Homebrew 安装。 |
+| macOS 12 及以上 | Apple Silicon 与 Intel 两种 DMG | |
 | Linux | `.deb`、`.rpm` 和 AppImage，分 x64 与 ARM64 | 托盘依赖见下方说明。 |
 
 <p>
-  <a href="https://chen08209.github.io/FlClash-fdroid-repo/repo?fingerprint=789D6D32668712EF7672F9E58DEEB15FBD6DCEEC5AE7A4371EA72F2AAE8A12FD"><img alt="Get it on F-Droid" src="snapshots/get-it-on-fdroid.svg" height="56"></a>
-  <a href="https://github.com/concord-net/FlClash/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
+  <a href="https://github.com/cilxe/FlClash_Custom/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
 </p>
-
-**Homebrew**
-
-```bash
-brew tap chen08209/tap
-brew install --cask flclash
-```
 
 **macOS 首次打开**
 
@@ -84,15 +81,15 @@ clash://install-config?url=<经过 URL 编码的订阅链接>
 **Android 自动化。** Tasker、MacroDroid 等应用可以用下面的 Action 启动 Activity，从而启动、停止或切换代理：
 
 ```text
-com.follow.clash.action.START
-com.follow.clash.action.STOP
-com.follow.clash.action.TOGGLE
+com.follow.clash.custom.action.START
+com.follow.clash.custom.action.STOP
+com.follow.clash.custom.action.TOGGLE
 ```
 
 在电脑上也可以通过 adb 触发：
 
 ```bash
-adb shell am start -a com.follow.clash.action.TOGGLE
+adb shell am start -a com.follow.clash.custom.action.TOGGLE
 ```
 
 ## 从源码构建

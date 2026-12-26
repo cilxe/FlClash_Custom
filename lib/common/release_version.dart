@@ -37,9 +37,10 @@ final class ReleaseVersion implements Comparable<ReleaseVersion> {
 
   /// The `-rs.N` tags of the Concord preview stay on GitHub, and semver ranks
   /// them above `-pre.N`, so only the forms the release workflow tags count.
+  /// This fork tags its releases `-custom.N` on the upstream version.
   bool get isPublished => switch (prerelease) {
     [] => build == 0,
-    ['pre', final number] => _numeric.hasMatch(number),
+    ['pre' || 'custom', final number] => _numeric.hasMatch(number),
     _ => false,
   };
 

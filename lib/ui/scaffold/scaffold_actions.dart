@@ -219,8 +219,9 @@ class _SelectionButtons {
   IconButtonData? confirmation,
   int widgetCount = 0,
   List<PopupMenuItem> menuItems = const [],
+  int? maxButtons,
 }) {
-  final maxButtons = ViewScope.isMobileOf(context) ? 3 : 4;
+  maxButtons ??= ViewScope.isMobileOf(context) ? 3 : 4;
   final foldable = [?primary, ...icons];
   final fixed =
       (hasLead ? 1 : 0) + widgetCount + (confirmation == null ? 0 : 1);

@@ -158,18 +158,18 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
           currentGroupsStateProvider.select((state) => state.value.isEmpty),
         );
     final picker = widget.picker;
-    final mobile = ViewScope.isMobileOf(context);
     final locate = IconButtonData(
       glyph: AppGlyphs.locate,
       onPressed: () => _proxiesTabKey.currentState?.scrollToGroupSelected(),
       tooltip: context.appLocalizations.scrollToSelected,
     );
-    final delay = _isTab && (picker || !mobile) ? _delayAction() : null;
+    final delay = _isTab ? _delayAction() : null;
     return Scaffold(
       isLoading: isLoading || !isInit,
       resizeToAvoidBottomInset: false,
       searchActions: [if (_isTab) delay ?? locate],
       iconActions: [?delay, if (_isTab && !picker) locate],
+      maxBarButtons: _isTab && !picker ? 4 : null,
       menuItems: picker ? const [] : _buildMenuItems(context, style),
       title: context.appLocalizations.proxies,
       searchState: AppBarSearchState(onSearch: _onSearch),

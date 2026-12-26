@@ -113,6 +113,7 @@ void main() {
     await finger.up();
     await tester.pumpAndSettle();
     expect(calls, ['node-B']);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   Iterable<String?> barButtons(WidgetTester tester) => tester
@@ -176,17 +177,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(busy, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     expect(find.text('Scroll to selected'), findsNothing);
   });
 
-  testWidgets('a narrow desktop window switches to mobile tab actions', (
-    tester,
-  ) async {
+  testWidgets('a narrow desktop window keeps the delay action and gains '
+      'pull', (tester) async {
     setTestView(tester, const Size(390, 800));
     await mount(tester);
-    expect(barButtons(tester), ['Search', 'Scroll to selected', 'More']);
+    expect(barButtons(tester), [
+      'Search',
+      'Delay test',
+      'Scroll to selected',
+      'More',
+    ]);
     expect(find.byType(SliverRefresh, skipOffstage: false), findsOneWidget);
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
@@ -208,7 +214,12 @@ void main() {
       final calls = <String>[];
       stubDelay(reply, calls);
       await mount(tester);
-      expect(barButtons(tester), ['Search', 'Scroll to selected', 'More']);
+      expect(barButtons(tester), [
+        'Search',
+        'Delay test',
+        'Scroll to selected',
+        'More',
+      ]);
       await tester.tap(find.byTooltip('Scroll to selected'));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(TabBarView), const Offset(-340, 0));
@@ -267,11 +278,12 @@ void main() {
       expect(triggers, 1);
       expect(calls, ['node-C']);
       expect(indicator, findsOneWidget);
-      expect(find.byTooltip('Delay test'), findsNothing);
+      expect(find.byTooltip('Delay test'), findsOneWidget);
       reply.complete(
         const DelayResult(name: 'node-C', url: defaultTestUrl, value: 42),
       );
       await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
       expect(indicator, findsNothing);
       expect(find.bySemanticsLabel('Testing latency'), findsNothing);
       expect(globalContainer.read(delayTestingGroupsProvider), isEmpty);

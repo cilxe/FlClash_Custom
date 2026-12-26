@@ -33,7 +33,11 @@ class SetupAction extends _$SetupAction
 
   Future<bool> fullSetup() async {
     ref.read(proxiesActionProvider.notifier).cancelDelayTests();
-    ref.read(delayDataSourceProvider.notifier).value = {};
+    unawaited(
+      ref
+          .read(delayDataSourceProvider.notifier)
+          .restoreForProfile(ref.read(currentProfileIdProvider)),
+    );
     final setupResult = applyProfile(force: true);
     ref.read(logsProvider.notifier).value = FixedList(maxLogsLength);
     ref.read(requestsProvider.notifier).value = ConnectionLog(

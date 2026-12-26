@@ -11,6 +11,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/app_icon.dart';
 import 'package:fl_clash/plugins/service.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -473,9 +474,13 @@ class Groups extends _$Groups with AutoDisposeNotifierMixin {
 class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
   DelayMap? _owned;
   DelayMap? _published;
+  ({int profileId, DelayMap delayMap})? _pendingSave;
+  Future<void>? _saving;
+  var _restoreGeneration = 0;
 
   @override
   DelayMap build() {
+    ref.onDispose(() => debouncer.cancel(FunctionTag.saveDelayMap));
     return {};
   }
 
@@ -492,7 +497,78 @@ class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
     }
     if (changed) {
       value = _published = UnmodifiableMapView(delayMap);
+      _scheduleSave();
     }
+  }
+
+  /// Swaps in the results [profileId] last measured. Results measured while
+  /// the saved ones load stay on top of them.
+  Future<void> restoreForProfile(int? profileId) async {
+    final generation = ++_restoreGeneration;
+    final flushing = saveNow();
+    _owned = null;
+    _published = null;
+    value = {};
+    await flushing;
+    final restored = await preferences.getDelayMap(profileId);
+    if (!ref.mounted || generation != _restoreGeneration) {
+      return;
+    }
+    if (ref.read(currentProfileIdProvider) != profileId) {
+      return;
+    }
+    if (restored.isEmpty) {
+      return;
+    }
+    final hadFresh = state.isNotEmpty;
+    final merged = <String, Map<String, int?>>{
+      for (final entry in restored.entries)
+        entry.key: {...entry.value, ...?state[entry.key]},
+      for (final entry in state.entries)
+        if (!restored.containsKey(entry.key)) entry.key: {...entry.value},
+    };
+    value = _published = UnmodifiableMapView(_owned = merged);
+    if (hadFresh) {
+      _scheduleSave();
+    }
+  }
+
+  /// Writes the results waiting on the debounce out now.
+  Future<void> saveNow() async {
+    debouncer.cancel(FunctionTag.saveDelayMap);
+    while (_pendingSave != null) {
+      final pending = _pendingSave!;
+      _pendingSave = null;
+      final saving = preferences.saveDelayMap(
+        pending.profileId,
+        pending.delayMap,
+      );
+      _saving = saving;
+      try {
+        await saving;
+      } finally {
+        if (identical(_saving, saving)) {
+          _saving = null;
+        }
+      }
+    }
+    await _saving;
+  }
+
+  void _scheduleSave() {
+    final profileId = ref.read(currentProfileIdProvider);
+    if (profileId == null) {
+      return;
+    }
+    _pendingSave = (
+      profileId: profileId,
+      delayMap: {
+        for (final entry in state.entries) entry.key: {...entry.value},
+      },
+    );
+    debouncer.call(FunctionTag.saveDelayMap, () {
+      unawaited(saveNow());
+    });
   }
 
   DelayMap _ownedDelayMap() {
