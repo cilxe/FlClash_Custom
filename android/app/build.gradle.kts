@@ -15,7 +15,7 @@ val localProperties = Properties().apply {
 
 val releaseStoreFile = file("keystore.jks")
 val releaseStorePassword = localProperties.getProperty("storePassword")
-val releaseKeyAlias = localProperties.getProperty("keyAlias")
+val releaseKeyAlias = "flclash-custom"
 val releaseKeyPassword = localProperties.getProperty("keyPassword")
 val hasReleaseSigning = releaseStoreFile.exists() &&
     releaseStorePassword != null &&
