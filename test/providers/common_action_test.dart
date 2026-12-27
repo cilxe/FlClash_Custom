@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -45,7 +46,13 @@ void main() {
 
   group('CommonAction.updateMode', () {
     test('advances through every mode and wraps back to the first', () {
-      final container = buildContainer();
+      final container = ProviderContainer(
+        overrides: [
+          coreHandlerProvider.overrideWithValue(mocks.controller),
+          profilesProvider.overrideWith(() => TestProfiles()),
+        ],
+      );
+      addTearDown(container.dispose);
       final action = container.read(commonActionProvider.notifier);
       container
           .read(patchClashConfigProvider.notifier)
@@ -59,6 +66,56 @@ void main() {
 
       expect(seen.sublist(0, Mode.values.length), Mode.values);
       expect(seen.last, Mode.values.first, reason: 'wraps after the last mode');
+    });
+
+    test('cycling into global inherits the current outbound into GLOBAL', () {
+      final profile = Profile.normal(label: 'p').copyWith(
+        id: 1,
+        currentGroupName: 'Main',
+        selectedMap: {'Main': 'HK-01'},
+      );
+      final container = ProviderContainer(
+        overrides: [
+          coreHandlerProvider.overrideWithValue(mocks.controller),
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(groupsProvider.notifier).value = const [
+        Group(
+          name: 'Main',
+          type: GroupType.Selector,
+          hidden: false,
+          now: 'HK-01',
+          all: [Proxy(name: 'HK-01', type: 'ss')],
+        ),
+        Group(
+          name: 'GLOBAL',
+          type: GroupType.Selector,
+          hidden: true,
+          all: [
+            Proxy(name: 'DIRECT', type: 'Direct'),
+            Proxy(name: 'HK-01', type: 'ss'),
+            Proxy(name: 'Main', type: 'Selector'),
+          ],
+        ),
+      ];
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith(mode: Mode.rule));
+
+      container.read(commonActionProvider.notifier).updateMode();
+
+      expect(container.read(patchClashConfigProvider).mode, Mode.global);
+      expect(
+        container.read(currentProfileProvider)?.selectedMap['GLOBAL'],
+        'Main',
+      );
+      expect(
+        container.read(currentProfileProvider)?.currentGroupName,
+        GroupName.GLOBAL.name,
+      );
     });
   });
 

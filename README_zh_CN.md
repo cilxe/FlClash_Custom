@@ -19,9 +19,10 @@
 
 ## FlClash Custom（非官方自制版）
 
-这是 cilxe 的个人 fork，基于官方 [FlClash](https://github.com/concord-net/FlClash)，不是官方发布。安卓端改了三处：
+这是 cilxe 的个人 fork，基于官方 [FlClash](https://github.com/concord-net/FlClash)，不是官方发布。安卓端改了四处：
 代理页顶部搜索和定位按钮旁固定测速按钮（下拉测速保留）；测速结果按订阅持久化保存，退出重开不丢失，直到下次测速
-才更新；启用连接后自动测速全部节点（设置开关，默认开启）。安卓包名为 `com.follow.clash.custom`，可与官方版共存；应用内更新检查指向本仓库的 Release。
+才更新；启用连接后自动测速全部节点（设置开关，默认开启）；切到全局模式时若 GLOBAL 组没有保存过的选择，自动带入
+当前出站选择（不再默认直连）。安卓包名为 `com.follow.clash.custom`，可与官方版共存；应用内更新检查指向本仓库的 Release。
 
 <p align="center">
   <picture>

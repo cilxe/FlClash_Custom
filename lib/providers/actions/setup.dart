@@ -49,7 +49,13 @@ class SetupAction extends _$SetupAction
     ref.read(dnsQueryCountProvider.notifier).value = 0;
     ref.read(requestCountProvider.notifier).value = 0;
     try {
-      return await setupResult;
+      final applied = await setupResult;
+      if (applied && ref.read(patchClashConfigProvider).mode == Mode.global) {
+        // The apply ends once the core has listed the (new) profile's
+        // groups, so inheritance reads them, not the previous profile's.
+        ref.read(proxiesActionProvider.notifier).ensureGlobalSelection();
+      }
+      return applied;
     } catch (e, s) {
       commonPrint.log('fullSetup ===> ${compactError(e)}, $s');
       return false;
@@ -585,6 +591,11 @@ class SetupAction extends _$SetupAction
   }
 
   void changeMode(Mode mode) {
+    if (mode == Mode.global) {
+      // Before the jump to GLOBAL, which overwrites the current group the
+      // inheritance reads.
+      ref.read(proxiesActionProvider.notifier).ensureGlobalSelection();
+    }
     ref
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: mode));

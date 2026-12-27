@@ -2963,6 +2963,94 @@ void main() {
         GroupName.GLOBAL.name,
       );
     });
+
+    ProviderContainer buildGlobalScoped(Profile profile) {
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+          setupActionProvider.overrideWith(TestSetupAction.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      scoped.read(groupsProvider.notifier).value = const [
+        Group(
+          name: 'Main',
+          type: GroupType.Selector,
+          hidden: false,
+          now: 'HK-01',
+          all: [Proxy(name: 'HK-01', type: 'ss')],
+        ),
+        Group(
+          name: 'GLOBAL',
+          type: GroupType.Selector,
+          hidden: true,
+          all: [
+            Proxy(name: 'DIRECT', type: 'Direct'),
+            Proxy(name: 'HK-01', type: 'ss'),
+            Proxy(name: 'Main', type: 'Selector'),
+          ],
+        ),
+      ];
+      return scoped;
+    }
+
+    test('global mode inherits the current outbound into GLOBAL', () {
+      final profile = Profile.normal(label: 'p').copyWith(
+        id: 1,
+        currentGroupName: 'Main',
+        selectedMap: {'Main': 'HK-01'},
+      );
+      final scoped = buildGlobalScoped(profile);
+
+      scoped.read(setupActionProvider.notifier).changeMode(Mode.global);
+
+      expect(
+        scoped.read(currentProfileProvider)?.selectedMap['GLOBAL'],
+        'Main',
+      );
+    });
+
+    test('global mode keeps a saved GLOBAL pick', () {
+      final profile = Profile.normal(label: 'p').copyWith(
+        id: 1,
+        currentGroupName: 'Main',
+        selectedMap: {'Main': 'HK-01', 'GLOBAL': 'DIRECT'},
+      );
+      final scoped = buildGlobalScoped(profile);
+
+      scoped.read(setupActionProvider.notifier).changeMode(Mode.global);
+
+      expect(
+        scoped.read(currentProfileProvider)?.selectedMap['GLOBAL'],
+        'DIRECT',
+      );
+    });
+
+    test(
+      'fullSetup in global mode inherits into the applied profile',
+      () async {
+        final profile = Profile.normal(label: 'p').copyWith(
+          id: 1,
+          currentGroupName: 'Main',
+          selectedMap: {'Main': 'HK-01'},
+        );
+        final scoped = buildGlobalScoped(profile);
+        scoped
+            .read(patchClashConfigProvider.notifier)
+            .update((state) => state.copyWith(mode: Mode.global));
+
+        final applied = await scoped
+            .read(setupActionProvider.notifier)
+            .fullSetup();
+
+        expect(applied, isTrue);
+        expect(
+          scoped.read(currentProfileProvider)?.selectedMap['GLOBAL'],
+          'Main',
+        );
+      },
+    );
   });
 
   group('applyProfileDebounce', () {

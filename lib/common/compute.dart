@@ -176,3 +176,76 @@ DelayState computeProxyDelayState({
   final delay = currentDelayMap[state.proxyName];
   return DelayState(delay: delay ?? 0, group: state.group);
 }
+
+/// Pick GLOBAL inherits on switching to global mode with no saved GLOBAL
+/// pick (core default: DIRECT); null keeps a saved pick, DIRECT included.
+/// Order: current group, first visible groups, GLOBAL members; a group is
+/// preferred over a node so url-test/fallback behaviour survives.
+String? computeGlobalSelection({
+  required List<Group> groups,
+  required Map<String, String> selectedMap,
+  String? currentGroupName,
+}) {
+  final globalName = GroupName.GLOBAL.name;
+  final members = groups.getGroup(globalName)?.all ?? const <Proxy>[];
+  bool isMember(String name) =>
+      members.isEmpty || members.any((proxy) => proxy.name == name);
+  final existing = selectedMap[globalName] ?? '';
+  if (existing.isNotEmpty && isMember(existing)) {
+    return null;
+  }
+  bool usable(String name) =>
+      name.isNotEmpty &&
+      name != globalName &&
+      name != 'DIRECT' &&
+      name != 'REJECT' &&
+      isMember(name);
+  final groupNames = {for (final group in groups) group.name};
+
+  String? fromGroup(Group group) {
+    if (group.name == globalName) {
+      return null;
+    }
+    if (group.type.isComputedSelected) {
+      return usable(group.name) ? group.name : null;
+    }
+    final pick = group.getCurrentSelectedName(selectedMap[group.name] ?? '');
+    if (!usable(pick)) {
+      return null;
+    }
+    if (groupNames.contains(pick)) {
+      return pick;
+    }
+    return usable(group.name) ? group.name : pick;
+  }
+
+  final current = currentGroupName == null
+      ? null
+      : groups.getGroup(currentGroupName);
+  if (current != null) {
+    final candidate = fromGroup(current);
+    if (candidate != null) {
+      return candidate;
+    }
+  }
+  for (final group in groups) {
+    if (group.hidden != false) {
+      continue;
+    }
+    final candidate = fromGroup(group);
+    if (candidate != null) {
+      return candidate;
+    }
+  }
+  for (final proxy in members) {
+    if (groupNames.contains(proxy.name) && usable(proxy.name)) {
+      return proxy.name;
+    }
+  }
+  for (final proxy in members) {
+    if (usable(proxy.name)) {
+      return proxy.name;
+    }
+  }
+  return null;
+}

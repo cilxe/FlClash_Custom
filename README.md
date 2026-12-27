@@ -20,9 +20,11 @@ A multi-platform proxy client based on the Concord core. Simple to use, open sou
 ## FlClash Custom (unofficial fork)
 
 This is cilxe's personal fork of [FlClash](https://github.com/concord-net/FlClash), not an official release. It
-changes three things on Android: the delay-test button stays pinned in the proxies tab bar next to search and locate
-(pull-to-test still works), and delay results are kept per profile until the next test, so they survive restarting
-the app, and connecting runs a delay test over all nodes automatically (a setting, on by default). The Android package name is `com.follow.clash.custom`, so it installs alongside the official app, and
+changes four things on Android: the delay-test button stays pinned in the proxies tab bar next to search and locate
+(pull-to-test still works), delay results are kept per profile until the next test, so they survive restarting
+the app, connecting runs a delay test over all nodes automatically (a setting, on by default), and switching to
+global mode inherits the current outbound selection into GLOBAL when GLOBAL has no saved pick of its own
+(instead of silently routing through DIRECT). The Android package name is `com.follow.clash.custom`, so it installs alongside the official app, and
 in-app update checks point at this repository's Releases.
 
 <p align="center">

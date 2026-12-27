@@ -239,6 +239,36 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(delayDataSourceProvider.notifier).setDelays(delays);
   }
 
+  /// Inherit the current outbound into GLOBAL when it has no saved pick;
+  /// without a connected core the persisted pick rides the next apply.
+  void ensureGlobalSelection() {
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null) {
+      return;
+    }
+    final candidate = computeGlobalSelection(
+      groups: ref.read(groupsProvider),
+      selectedMap: profile.selectedMap,
+      currentGroupName: profile.currentGroupName,
+    );
+    if (candidate == null) {
+      return;
+    }
+    ref
+        .read(profilesActionProvider.notifier)
+        .updateCurrentSelectedMap(GroupName.GLOBAL.name, candidate);
+    if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+      unawaited(
+        globalState.safeRun(
+          () => changeProxy(
+            groupName: GroupName.GLOBAL.name,
+            proxyName: candidate,
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> changeProxy({
     required String groupName,
     required String proxyName,

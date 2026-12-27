@@ -523,4 +523,128 @@ void main() {
       );
     });
   });
+
+  group('computeGlobalSelection', () {
+    const hk = Proxy(name: 'HK-01', type: 'ss');
+    const jp = Proxy(name: 'JP-01', type: 'ss');
+    const direct = Proxy(name: 'DIRECT', type: 'Direct');
+    const reject = Proxy(name: 'REJECT', type: 'Reject');
+    const main = Group(
+      name: 'Main',
+      type: GroupType.Selector,
+      hidden: false,
+      now: 'HK-01',
+      all: [
+        Proxy(name: 'Auto', type: 'URLTest'),
+        hk,
+        direct,
+      ],
+    );
+    const auto = Group(
+      name: 'Auto',
+      type: GroupType.URLTest,
+      hidden: false,
+      all: [hk, jp],
+    );
+    const global = Group(
+      name: 'GLOBAL',
+      type: GroupType.Selector,
+      hidden: true,
+      all: [
+        direct,
+        reject,
+        hk,
+        jp,
+        Proxy(name: 'Main', type: 'Selector'),
+        Proxy(name: 'Auto', type: 'URLTest'),
+      ],
+    );
+    const groups = [main, auto, global];
+
+    String? inherit({
+      List<Group> from = groups,
+      Map<String, String> selectedMap = const {},
+      String? currentGroupName,
+    }) => computeGlobalSelection(
+      groups: from,
+      selectedMap: selectedMap,
+      currentGroupName: currentGroupName,
+    );
+
+    test('a saved GLOBAL pick stands, DIRECT included', () {
+      expect(inherit(selectedMap: {'GLOBAL': 'HK-01'}), isNull);
+      expect(inherit(selectedMap: {'GLOBAL': 'DIRECT'}), isNull);
+    });
+
+    test('a stale GLOBAL pick naming no member is replaced', () {
+      expect(inherit(selectedMap: {'GLOBAL': 'Gone', 'Main': 'HK-01'}), 'Main');
+    });
+
+    test('current selector with a node pick yields the selector itself', () {
+      expect(
+        inherit(selectedMap: {'Main': 'HK-01'}, currentGroupName: 'Main'),
+        'Main',
+      );
+    });
+
+    test('current selector with a group pick yields that group', () {
+      expect(
+        inherit(selectedMap: {'Main': 'Auto'}, currentGroupName: 'Main'),
+        'Auto',
+      );
+    });
+
+    test('current computed group stands for itself', () {
+      expect(inherit(currentGroupName: 'Auto'), 'Auto');
+    });
+
+    test('current group picked to DIRECT falls through to visible groups', () {
+      expect(
+        inherit(selectedMap: {'Main': 'DIRECT'}, currentGroupName: 'Main'),
+        'Auto',
+      );
+    });
+
+    test('without a current group the first visible group wins', () {
+      expect(inherit(selectedMap: {'Main': 'HK-01'}), 'Main');
+      expect(inherit(), 'Main');
+    });
+
+    test('hidden groups are skipped for GLOBAL members, groups first', () {
+      const hiddenMain = Group(
+        name: 'Main',
+        type: GroupType.Selector,
+        hidden: true,
+        all: [hk],
+      );
+      const hiddenAuto = Group(
+        name: 'Auto',
+        type: GroupType.URLTest,
+        hidden: true,
+        all: [hk],
+      );
+      expect(inherit(from: [hiddenMain, hiddenAuto, global]), 'Main');
+    });
+
+    test('with no group member the first node is inherited', () {
+      const nodesOnly = Group(
+        name: 'GLOBAL',
+        type: GroupType.Selector,
+        hidden: true,
+        all: [direct, reject, hk, jp],
+      );
+      expect(inherit(from: [nodesOnly]), 'HK-01');
+    });
+
+    test('nothing usable inherits nothing', () {
+      const empty = Group(
+        name: 'GLOBAL',
+        type: GroupType.Selector,
+        hidden: true,
+        all: [direct, reject],
+      );
+      expect(inherit(from: [empty]), isNull);
+      expect(inherit(from: const []), isNull);
+    });
+  });
 }
